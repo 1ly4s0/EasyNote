@@ -1,0 +1,62 @@
+# React Native
+node_modules/
+.metro-health-check*
+
+# Android
+android/app/build/
+android/.gradle/
+android/build/
+android/captures/
+android/local.properties
+
+# iOS
+ios/build/
+ios/Pods/
+ios/.xcode.env.local
+
+# Build artifacts
+*.apk
+*.aab
+*.ipa
+*.android.bundle
+android/app/src/main/assets/
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Misc
+.DS_Store
+*.log
+npm-debug.log*
+yarn-error.log*
+.buckd/
+
+# Signing keys — never commit production keystores or signing secrets
+*.keystore
+*.jks
+!debug.keystore
+android/key.properties
+android/gradle.properties
+
+# Firebase / Google services — contain API keys
+google-services.json
+GoogleService-Info.plist
+
+# Editor
+.vscode/
+.idea/
+*.iml
+.project
+.classpath
+
+# Cache
+.cache/
+__pycache__/
+
+# Web (separate git repository)
+WEB/
+
+# TypeScript
+*.tsbuildinfo

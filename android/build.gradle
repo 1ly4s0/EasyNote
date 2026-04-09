@@ -1,0 +1,77 @@
+buildscript {
+    ext {
+        buildToolsVersion = "35.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 35
+        targetSdkVersion = 35
+        ndkVersion = "26.1.10909125"
+        kotlinVersion = "1.9.22"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.6.0")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+        classpath("com.google.gms:google-services:4.4.1")
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://www.jitpack.io' }
+    }
+}
+
+subprojects {
+    afterEvaluate { project ->
+        if (project.hasProperty('android')) {
+            // Fix namespace for AGP 8.x: read from AndroidManifest.xml if not set
+            if (!project.android.namespace) {
+                try {
+                    def manifestFile = project.android.sourceSets.main.manifest.srcFile
+                    if (manifestFile.exists()) {
+                        def pkg = new XmlParser().parse(manifestFile).@package
+                        if (pkg) {
+                            project.android.namespace = pkg
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+            // Ensure Java 17 compile options
+            project.android.compileOptions {
+                sourceCompatibility JavaVersion.VERSION_17
+                targetCompatibility JavaVersion.VERSION_17
+            }
+            // Ensure buildConfig is available
+            try {
+                project.android.buildFeatures {
+                    buildConfig = true
+                }
+            } catch (Exception ignored) {}
+        }
+        // Kotlin JVM target 17 for all subprojects
+        project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            kotlinOptions { jvmTarget = '17' }
+        }
+    }
+}
+
+allprojects {
+    configurations.all {
+        resolutionStrategy {
+            force "com.facebook.react:react-android:0.73.6"
+            force "com.facebook.react:hermes-android:0.73.6"
+        }
+        resolutionStrategy.dependencySubstitution {
+            substitute module("com.facebook.react:react-native") using module("com.facebook.react:react-android:0.73.6")
+        }
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

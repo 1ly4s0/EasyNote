@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EasyNote Splash Icon - Simple note/pencil concept -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Background circle -->
+    <path
+        android:fillColor="#5B4CF6"
+        android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
+    <!-- Note body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,32 L70,32 Q74,32 74,36 L74,72 Q74,76 70,76 L38,76 Q34,76 34,72 L34,36 Q34,32 38,32 Z" />
+    <!-- Lines on note -->
+    <path
+        android:fillColor="#5B4CF6"
+        android:strokeColor="#5B4CF6"
+        android:strokeWidth="2"
+        android:pathData="M42,44 L66,44" />
+    <path
+        android:fillColor="#5B4CF6"
+        android:strokeColor="#5B4CF6"
+        android:strokeWidth="2"
+        android:pathData="M42,52 L66,52" />
+    <path
+        android:fillColor="#5B4CF6"
+        android:strokeColor="#5B4CF6"
+        android:strokeWidth="2"
+        android:pathData="M42,60 L58,60" />
+    <!-- Pencil tip accent -->
+    <path
+        android:fillColor="#FF6B6B"
+        android:pathData="M62,62 L70,54 L74,58 L66,66 Z" />
+</vector>

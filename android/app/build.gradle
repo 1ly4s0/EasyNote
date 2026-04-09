@@ -1,0 +1,172 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.google.gms.google-services"
+
+import com.android.build.OutputFile
+
+// Required by react-native-reanimated and other libraries
+project.ext.hermesEnabled = true
+project.ext.react = [
+    enableHermes: true,
+]
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    compileSdkVersion rootProject.ext.compileSdkVersion
+    namespace "com.tecnobros.easynote"
+
+    defaultConfig {
+        applicationId "com.tecnobros.easynote"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0.0"
+        multiDexEnabled true
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        release {
+            if (project.hasProperty('MYAPP_UPLOAD_STORE_FILE') && MYAPP_UPLOAD_STORE_FILE &&
+                    file(MYAPP_UPLOAD_STORE_FILE).exists()) {
+                storeFile file(MYAPP_UPLOAD_STORE_FILE)
+                storePassword MYAPP_UPLOAD_STORE_PASSWORD
+                keyAlias MYAPP_UPLOAD_KEY_ALIAS
+                keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+            } else {
+                // Release keystore not present — fall back to debug key for local/CI builds
+                storeFile file('debug.keystore')
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+            debuggable true
+        }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    packagingOptions {
+        pickFirst '**/libhermes.so'
+        pickFirst '**/libjsc.so'
+    }
+}
+
+dependencies {
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
+
+    // Firebase BOM
+    implementation platform('com.google.firebase:firebase-bom:32.7.4')
+    implementation 'com.google.firebase:firebase-analytics-ktx'
+
+    // MultiDex
+    implementation 'androidx.multidex:multidex:2.0.1'
+
+    // Splash Screen
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+}
+
+apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle")
+applyNativeModulesAppBuildGradle(project)
+
+apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")
+
+// ── JS bundle for non-debug (standalone) builds ────────────────────────────
+def jsBundleAssetsDir = "${projectDir}/src/main/assets"
+def jsBundleFile      = "${jsBundleAssetsDir}/index.android.bundle"
+
+task bundleReleaseJs(type: Exec) {
+    description = 'Bundles the RN JS into assets/index.android.bundle for standalone release builds'
+    workingDir  rootDir.parentFile
+    inputs.dir("${rootDir.parentFile}/src")
+    inputs.file("${rootDir.parentFile}/index.js")
+    outputs.file(jsBundleFile)
+
+    doFirst { mkdir jsBundleAssetsDir }
+
+    if (System.properties['os.name'].toLowerCase().contains('windows')) {
+        commandLine 'cmd', '/c', 'npx', 'react-native', 'bundle',
+            '--platform',      'android',
+            '--dev',           'false',
+            '--entry-file',    'index.js',
+            '--bundle-output', jsBundleFile,
+            '--assets-dest',   "${projectDir}/src/main/res/"
+    } else {
+        commandLine 'npx', 'react-native', 'bundle',
+            '--platform',      'android',
+            '--dev',           'false',
+            '--entry-file',    'index.js',
+            '--bundle-output', jsBundleFile,
+            '--assets-dest',   "${projectDir}/src/main/res/"
+    }
+}
+
+afterEvaluate {
+    // Wire the bundle task into ALL non-debug variants (release, staging, etc.)
+    android.applicationVariants.all { variant ->
+        if (variant.buildType.name != 'debug') {
+            def mergeAssets = tasks.findByName("merge${variant.name.capitalize()}Assets")
+            if (mergeAssets != null) {
+                mergeAssets.dependsOn bundleReleaseJs
+            }
+        }
+    }
+    // Gradle 8.9 strict task ordering: lint tasks scan the assets dir and must
+    // declare an ordering relationship with anything that writes to it.
+    tasks.configureEach { task ->
+        if (task.name.toLowerCase().contains('lintvital')) {
+            task.mustRunAfter bundleReleaseJs
+        }
+
+        // ── 16KB Page Size Fix ─────────────────────────────────────────────────
+        // Patch all 64-bit .so ELF files to have 16KB-aligned PT_LOAD segments.
+        // Required for Android 15+ / Google Play (Pixel 9+, future devices).
+        if (task.name == "mergeReleaseNativeLibs" || task.name == "stripReleaseDebugSymbols") {
+            task.doLast {
+                def patchScript = rootProject.file("scripts/patch_elf_16k.py").absolutePath
+                def candidates = [
+                    new File("${buildDir}/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib"),
+                    new File("${buildDir}/intermediates/merged_native_libs/release/out/lib"),
+                    new File("${buildDir}/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib"),
+                    new File("${buildDir}/intermediates/stripped_native_libs/release/out/lib"),
+                ]
+                candidates.each { libsDir ->
+                    if (libsDir.exists()) {
+                        exec {
+                            commandLine "python", patchScript, libsDir.absolutePath
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
