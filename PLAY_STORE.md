@@ -5,7 +5,7 @@
 ## Nombre de la Aplicación
 
 ```
-EasyNote - Notas sin complicaciones
+EasyNote: Editor de notas
 ```
 
 ---
@@ -158,7 +158,7 @@ TECNO BROS es un estudio especializado en software y experiencias digitales.
 Nuestro objetivo es crear aplicaciones elegantes, funcionales y respetuosas
 con la privacidad del usuario.
 
-Contacto: tecnobros.dev@gmail.com
+Contacto: contacto@tecnobros.es
 ```
 
 ---
